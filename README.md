@@ -117,138 +117,159 @@ curl -X GET http://localhost:9091/api/v1/rooms
 | 404 Not Found | Sensor or Room does not exist |
 | 500 Internal Server Error | Unexpected server error |
 
-Smart Campus API Report Question Answers: 
+## Report - Question Answers
 
-Part 1: Service Architecture and Setup 
+### Part 1: Service Architecture and Setup
 
-1. JAX-RS Resource Lifecycle 
+**Q1. JAX-RS Resource Lifecycle**
 
- The default behavior of the JAX-RS framework is to instantiate its resources classes for    each 
- request. What this implies is that a new instance of the resource will be generated each time 
- there is a request from the client side. 
- This is positive since there will be no state sharing among different clients. But since we are 
- using a centralized DataStore object in our coursework, which uses shared data structures like 
- HashMap, then we should pay attention to concurrent modifications. 
- Having more than one request at a certain time may lead to inconsistent results. 
+The default behavior of the JAX-RS framework is to instantiate its resources classes for each request. What this implies is that a new instance of the resource will be generated each time there is a request from the client side.
 
-2. HATEOAS (Hypermedia) 
+This is positive since there will be no state sharing among different clients. But since we are using a centralized DataStore object in our coursework, which uses shared data structures like HashMap, then we should pay attention to concurrent modifications.
 
- The idea of Hypermedia (HATEOAS - Hypermedia as the Engine of Application State) is a REST 
- guideline which states that hyperlinks are present in the responses from the API. 
- Not just providing data, the API also returns navigation hyperlinks like these: 
-  /api/v1/rooms 
-  /api/v1/sensors 
- In such a way, the API can be explored by the client even if the client does not know 
- beforehand about any API endpoint. 
- There are some advantages of implementing Hypermedia: 
-  • Reduces dependency on hardcoded URLs 
-  • Makes the API self-descriptive 
-  • Improves flexibility when endpoints change 
-  • Helps clients navigate the system more easily 
- When compared with documentation, HATEOAS provides a better mechanism to navigate 
- through an API. 
+Having more than one request at a certain time may lead to inconsistent results.
 
-Part 2: Room Management 
- 
-1. Returning IDs vs Full Objects 
- 
- When retrieving a list of rooms, there are two options, which include either returning just the 
- IDs or returning full objects. 
- Returning just IDs: 
-  • It takes up less space and bandwidth 
-  • Further requests needed to retrieve other details 
- Returning full objects: 
-  • Gives all the necessary information in one request 
-  • Takes up more space and requires extra bandwidth 
- Thus, the decision to be made should depend on what works best for the particular use case 
- scenario. 
+**Q2. HATEOAS (Hypermedia)**
 
-2. DELETE Idempotency 
+The idea of Hypermedia (HATEOAS - Hypermedia as the Engine of Application State) is a REST guideline which states that hyperlinks are present in the responses from the API.
 
- The DELETE operation is considered idempotent, which means that calling the same request 
- several times will have the same effect. 
- In this implementation: 
-  • Calling the DELETE request the first time deletes the room 
-  • Calling the DELETE request again for the same room will not affect the state of the 
- system in any way 
- Even when the room does not exist anymore, the API should still be able to handle the request 
- without causing any issues. 
+Not just providing data, the API also returns navigation hyperlinks like these:
 
-Part 3: Sensor Operations and Linking 
+- /api/v1/rooms
+- /api/v1/sensors
 
-1. @Consumes(MediaType.APPLICATION_JSON) 
+In such a way, the API can be explored by the client even if the client does not know beforehand about any API endpoint.
 
- The @Consumes(MediaType.APPLICATION_JSON) states that the request must contain data in 
- JSON format. 
- In case the client submits the content in other formats, for instance: 
-  • text/plain 
-  • application/xml 
- Then JAX-RS will automatically reject the content and respond to the request with an error 
- status code of: 
- 415 Unsupported Media Type 
- This ensures that API processes only correctly formatted data and prevents errors caused by 
- unsupported input formats.  
+There are some advantages of implementing Hypermedia:
 
-2. QueryParameters vs PathParameters 
+- Reduces dependency on hardcoded URLs
+- Makes the API self-descriptive
+- Improves flexibility when endpoints change
+- Helps clients navigate the system more easily
 
- The use of parameters such as: 
-  ▪ /api/v1/sensors?type=CO2 
- is usually more effective when performing filtering operations. 
- Benefits of using query parameters: 
-  • Optional and flexible  
-  • Easier to include several filters 
-  • More appropriate when searching for collections 
- The use of path parameters such as: 
-  ▪ /api/v1/sensors/type/CO2 
- is usually more limiting and difficult to expand to multiple parameters. 
- Thus, query parameters offer a better solution for resource filtering. 
+When compared with documentation, HATEOAS provides a better mechanism to navigate through an API.
 
-Part 4: Deep Nesting with Sub Resources 
+---
 
-1. Sub-Resource Locator Pattern 
+### Part 2: Room Management
 
- The sub-resource locator pattern allows delegating handling of nested resources to separate 
- classes. 
- For example: 
-  • SensorResource handles sensors 
-  • SensorReadingResource handles readings 
- This approach improves: 
-  • Code organization 
-  • Readability 
-  • Maintainability 
- Instead of placing all logic in one large class, responsibilities are divided into smaller, focused 
- components. This makes the API easier to manage and extend, especially in large systems. 
+**Q3. Returning IDs vs Full Objects**
 
-Part 5: Advanced Error Handling, Exception Mapping and Logging 
+When retrieving a list of rooms, there are two options, which include either returning just the IDs or returning full objects.
 
-1. Why HTTP 422 instead of 404 
+Returning just IDs:
 
- HTTP 422 (Unprocessable Entity) is more appropriate when: 
-  • The request structure is valid 
-  • But the data inside the request is incorrect 
- In this case: 
-  • The JSON is correct 
-  • But the roomId does not exists  
- HTTP 404 is used when a resource itself cannot be found via the URL, not for invalid data inside 
- a request. 
- Therefore, 422 provides a more accurate and meaningful response. 
+- It takes up less space and bandwidth
+- Further requests needed to retrieve other details
 
-2. Security Risks of Stack Traces 
+Returning full objects:
 
-Exploring internal Java stack traces is dangerous for security reasons. 
-Such information may include: 
-• Names of classes and packages 
-• Paths of files 
-• System behavior 
-The attacker can use such data to find vulnerabilities in the system and launch attacks on it. 
-In order to avoid such issues, the API must return only a general error code (500). 
+- Gives all the necessary information in one request
+- Takes up more space and requires extra bandwidth
 
-3. Why Use Filters for Logging 
+Thus, the decision to be made should depend on what works best for the particular use case scenario.
 
-Using JAX-RS filters for logging is better because they handle cross-cutting concerns in a 
-centralized way. This means the logging logic is written once and automatically applied to all 
-incoming requests and outgoing responses, which keeps resource classes clean and focused 
-only on business logic. It also makes the system easier to maintain and update. In apart, adding 
-logging inside every method would make the code repetitive and harder to manage. Therefore, 
-filters provide a clean, efficient, and scalable solution for handling logging across the entire API. 
+**Q4. DELETE Idempotency**
 
+The DELETE operation is considered idempotent, which means that calling the same request several times will have the same effect.
+
+In this implementation:
+
+- Calling the DELETE request the first time deletes the room
+- Calling the DELETE request again for the same room will not affect the state of the system in any way
+
+Even when the room does not exist anymore, the API should still be able to handle the request without causing any issues.
+
+---
+
+### Part 3: Sensor Operations and Linking
+
+**Q5. @Consumes(MediaType.APPLICATION_JSON)**
+
+The @Consumes(MediaType.APPLICATION_JSON) states that the request must contain data in JSON format.
+
+In case the client submits the content in other formats, for instance:
+
+- text/plain
+- application/xml
+
+Then JAX-RS will automatically reject the content and respond to the request with an error status code of 415 Unsupported Media Type.
+
+This ensures that API processes only correctly formatted data and prevents errors caused by unsupported input formats.
+
+**Q6. QueryParameters vs PathParameters**
+
+The use of parameters such as /api/v1/sensors?type=CO2 is usually more effective when performing filtering operations.
+
+Benefits of using query parameters:
+
+- Optional and flexible
+- Easier to include several filters
+- More appropriate when searching for collections
+
+The use of path parameters such as /api/v1/sensors/type/CO2 is usually more limiting and difficult to expand to multiple parameters.
+
+Thus, query parameters offer a better solution for resource filtering.
+
+---
+
+### Part 4: Deep Nesting with Sub Resources
+
+**Q7. Sub-Resource Locator Pattern**
+
+The sub-resource locator pattern allows delegating handling of nested resources to separate classes.
+
+For example:
+
+- SensorResource handles sensors
+- SensorReadingResource handles readings
+
+This approach improves:
+
+- Code organization
+- Readability
+- Maintainability
+
+Instead of placing all logic in one large class, responsibilities are divided into smaller, focused components. This makes the API easier to manage and extend, especially in large systems.
+
+---
+
+### Part 5: Advanced Error Handling, Exception Mapping and Logging
+
+**Q8. Why HTTP 422 instead of 404**
+
+HTTP 422 (Unprocessable Entity) is more appropriate when:
+
+- The request structure is valid
+- But the data inside the request is incorrect
+
+In this case:
+
+- The JSON is correct
+- But the roomId does not exist
+
+HTTP 404 is used when a resource itself cannot be found via the URL, not for invalid data inside a request.
+
+Therefore, 422 provides a more accurate and meaningful response.
+
+**Q9. Security Risks of Stack Traces**
+
+Exposing internal Java stack traces is dangerous for security reasons.
+
+Such information may include:
+
+- Names of classes and packages
+- Paths of files
+- System behavior
+
+The attacker can use such data to find vulnerabilities in the system and launch attacks on it.
+
+In order to avoid such issues, the API must return only a general error code (500).
+
+**Q10. Why Use Filters for Logging**
+
+Using JAX-RS filters for logging is better because they handle cross-cutting concerns in a centralized way. This means the logging logic is written once and automatically applied to all incoming requests and outgoing responses, which keeps resource classes clean and focused only on business logic.
+
+It also makes the system easier to maintain and update. Adding logging inside every method would make the code repetitive and harder to manage.
+
+Therefore, filters provide a clean, efficient, and scalable solution for handling logging across the entire API.
