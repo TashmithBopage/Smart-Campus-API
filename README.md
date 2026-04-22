@@ -235,20 +235,20 @@ Part 5: Advanced Error Handling, Exception Mapping and Logging
 
 2. Security Risks of Stack Traces 
 
- Exploring internal Java stack traces is dangerous for security reasons. 
- Such information may include: 
-  • Names of classes and packages 
-  • Paths of files 
-  • System behavior 
- The attacker can use such data to find vulnerabilities in the system and launch attacks on it. 
- In order to avoid such issues, the API must return only a general error code (500). 
+Exploring internal Java stack traces is dangerous for security reasons. 
+Such information may include: 
+• Names of classes and packages 
+• Paths of files 
+• System behavior 
+The attacker can use such data to find vulnerabilities in the system and launch attacks on it. 
+In order to avoid such issues, the API must return only a general error code (500). 
 
 3. Why Use Filters for Logging 
 
- Using JAX-RS filters for logging is better because they handle cross-cutting concerns in a 
- centralized way. This means the logging logic is written once and automatically applied to all 
- incoming requests and outgoing responses, which keeps resource classes clean and focused 
- only on business logic. It also makes the system easier to maintain and update. In apart, adding 
- logging inside every method would make the code repetitive and harder to manage. Therefore, 
- filters provide a clean, efficient, and scalable solution for handling logging across the entire API. 
+Using JAX-RS filters for logging is better because they handle cross-cutting concerns in a 
+centralized way. This means the logging logic is written once and automatically applied to all 
+incoming requests and outgoing responses, which keeps resource classes clean and focused 
+only on business logic. It also makes the system easier to maintain and update. In apart, adding 
+logging inside every method would make the code repetitive and harder to manage. Therefore, 
+filters provide a clean, efficient, and scalable solution for handling logging across the entire API. 
 
